@@ -85,7 +85,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:0 16px 40px}
  <p class="hint">Campos com * são obrigatórios.</p>
  <div class="grid">
   <div class="full"><label class="f req" for="nome">Nome completo</label><input type="text" id="nome" name="nome" autocomplete="name" required></div>
-  <div><label class="f req" for="nasc">Data de nascimento</label><input type="date" id="nasc" name="nasc" required></div>
+  <div><label class="f req" for="nasc">Data de nascimento</label><input type="text" id="nasc" name="nasc" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="bday" required></div>
   <div><label class="f" for="cpf">CPF <small>(para o contrato)</small></label><input type="text" id="cpf" name="cpf" inputmode="numeric" placeholder="000.000.000-00"></div>
   <div><label class="f req" for="zap">WhatsApp</label><input type="tel" id="zap" name="zap" autocomplete="tel" placeholder="(81) 90000-0000" required></div>
   <div><label class="f req" for="email">E-mail</label><input type="email" id="email" name="email" autocomplete="email" required></div>
@@ -251,9 +251,19 @@ const val = n => { const e = f.elements[n]; return e ? (e.value || "").trim() : 
 const multi = n => [...f.querySelectorAll('input[name="' + n + '"]:checked')].map(i => i.value);
 const one = n => multi(n)[0] || "";
 
+function dataNasc(){
+ const m = val("nasc").match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if(!m) return null;
+ const b = new Date(+m[3], +m[2] - 1, +m[1], 12);
+ if(b.getDate() !== +m[1] || b.getMonth() !== +m[2] - 1 || b > new Date() || +m[3] < 1900) return null;
+ return b;
+}
+$("nasc").addEventListener("input", e => {
+ const d = e.target.value.replace(/\D/g, "").slice(0, 8);
+ e.target.value = d.length > 4 ? d.slice(0,2) + "/" + d.slice(2,4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0,2) + "/" + d.slice(2) : d;
+});
 function idade(){
- const d = val("nasc"); if(!d) return null;
- const b = new Date(d + "T12:00"), t = new Date();
+ const b = dataNasc(); if(!b) return null;
+ const t = new Date();
  let a = t.getFullYear() - b.getFullYear();
  if(t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
  return a;
@@ -298,7 +308,8 @@ f.addEventListener("input", e => { e.target.classList.remove("bad"); save(); });
 function check(){
  const faltando = [];
  const need = (id, rotulo) => { const e = $(id); if(!e.value.trim()){ e.classList.add("bad"); faltando.push(rotulo); return false; } return true; };
- need("nome","nome"); need("nasc","data de nascimento"); need("zap","WhatsApp");
+ need("nome","nome"); need("zap","WhatsApp");
+ if(need("nasc","data de nascimento") && !dataNasc()){ $("nasc").classList.add("bad"); faltando.push("data de nascimento válida (dd/mm/aaaa)"); }
  if(need("email","e-mail") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("email"))){ $("email").classList.add("bad"); faltando.push("e-mail válido"); }
  if(one("resp") === "Outra pessoa"){ need("rNome","nome do responsável"); need("rParent","parentesco"); need("rZap","WhatsApp do responsável"); }
  if(!multi("obj").length) faltando.push("objetivo");
@@ -320,7 +331,7 @@ function resumo(){
  L.push("*FICHA DE MATRÍCULA · Inglês com Andreza*", "Data: " + hoje, "");
  L.push("*1. Aluna*");
  add("Nome", val("nome"));
- const nasc = val("nasc"); if(nasc) add("Nascimento", nasc.split("-").reverse().join("/") + " (" + idade() + " anos)");
+ if(dataNasc()) add("Nascimento", val("nasc") + " (" + idade() + " anos)");
  add("CPF", val("cpf")); add("WhatsApp", val("zap")); add("E-mail", val("email"));
  add("Cidade", val("cidade")); add("Profissão", val("prof")); add("Como me conheceu", val("origem"));
  L.push("", "*2. Responsável financeiro*");
